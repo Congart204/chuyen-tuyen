@@ -201,7 +201,7 @@ function guide() {
   const me = S.me;
   if (me.kind !== 'facility') return '';
   return `<details class="guide"><summary>Cách dùng</summary><ol>
-    <li><b>Tạo hồ sơ</b>: bấm “Tạo hồ sơ”, nhập tay hoặc nhập từ tệp CSV. Mở hồ sơ vừa tạo để thêm kết quả xét nghiệm.</li>
+    <li><b>Tạo hồ sơ</b>: bấm “Tạo hồ sơ”, nhập tay hoặc nhập từ tệp CSV. Có kết quả xét nghiệm thì bấm “Lưu nháp” để thêm trước. Không có thì bấm “Tạo và xin đồng ý”.</li>
     <li><b>Xin đồng ý</b>: đưa mã hồ sơ và mã 6 số cho người bệnh. Họ trả lời hai việc riêng: có chuyển không, và chia sẻ phần nào. Người không dùng điện thoại thì bấm “Ghi nhận trả lời tại quầy”.</li>
     <li><b>Ca cấp cứu</b>: ghi người quyết định, lý do và người đã liên hệ rồi gửi ngay. Câu trả lời của người bệnh bổ sung sau.</li>
     <li><b>Cơ sở nhận</b> chỉ thấy phần được chia sẻ. Họ xem xét, quyết định với từng kết quả xét nghiệm, rồi tiếp nhận, yêu cầu bổ sung hoặc từ chối. Khi người bệnh tới nơi thì bấm “Người bệnh đã đến”.</li>
@@ -307,7 +307,7 @@ function formPanel(f, r) {
     ${edit ? '' : '<p id="suggest" class="note n-info" style="margin:0"></p>'}
     <label class="fl" for="f-chan_doan">Chẩn đoán sơ bộ<input id="f-chan_doan" value="${esc(d.chan_doan)}" autocomplete="off"></label>
     <label class="fl" for="f-ly_do">Lý do chuyển<textarea id="f-ly_do">${esc(d.ly_do)}</textarea></label>
-    <div class="actions"><button class="btn pri" type="submit">${edit ? 'Lưu thay đổi' : 'Tạo bản nháp'}</button><button class="btn" type="button" data-act="cancel">Hủy</button></div>
+    <div class="actions">${edit ? '<button class="btn pri" type="submit">Lưu thay đổi</button>' : '<button class="btn pri" type="submit" value="consent">Tạo và xin đồng ý</button><button class="btn" type="submit" value="draft">Lưu nháp</button>'}<button class="btn" type="button" data-act="cancel">Hủy</button></div>
   </form></div>`;
 }
 const LABF = { ma: 'Mã kết quả', lay_mau: 'Lấy mẫu', thoi_diem: 'Thực hiện', don_vi: 'Đơn vị thực hiện', nguoi_lam: 'Người thực hiện', nguoi_ky: 'Người ký duyệt', phuong_phap: 'Phương pháp' };
@@ -603,7 +603,7 @@ document.addEventListener('submit', async e => {
     const rc = val('f-receiver'); if (!rc) return toast('Chặn: chưa chọn cơ sở nhận');
     busy = true;
     try {
-      const d = await api('POST', '/api/refs', { receiver: rc, data: formData() });
+      const d = await api('POST', '/api/refs', { receiver: rc, data: formData(), consent: !!e.submitter && e.submitter.value === 'consent' });
       if (d.ok) Object.assign(ui, { sel: d.id, mode: null, tab: 'sent', csvOpen: false, scroll: true });
       await refresh(); render(!d.ok); toast(d.msg);
     } finally { busy = false; }

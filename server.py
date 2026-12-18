@@ -1504,6 +1504,9 @@ class Handler(BaseHTTPRequestHandler):
         if m == 'POST' and path == '/api/refs':
             data = clean_data(b.get('data'))
             r = create_ref(fac, str(b.get('receiver', '')), data)
+            if b.get('consent') is True:     # tạo và xin đồng ý trong một lần; thiếu thông tin thì hoàn tác cả hai
+                request_consent(r, fac)
+                return ok(f"Đã tạo {r['id']} và đang chờ người bệnh đồng ý. Đưa mã hồ sơ và mã xác nhận cho người bệnh.", id=r['id'])
             return ok(f"Đã tạo bản nháp {r['id']}. Kéo xuống để thêm kết quả xét nghiệm và xin đồng ý.", id=r['id'])
         mm = re.fullmatch(r'/api/refs/([^/]+)/([a-z]+)', path)
         if m == 'POST' and mm and mm.group(2) in OPS:
