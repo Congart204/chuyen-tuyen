@@ -286,7 +286,7 @@ function formPanel(f, r) {
   ${edit ? '' : `<details class="inner" style="margin:0 0 14px" ${ui.csvOpen ? 'open' : ''}><summary>Nhập từ tệp CSV</summary>
     <div style="display:grid;gap:8px;margin-top:10px">
       <p class="sub">Dán nội dung CSV hoặc chọn tệp. Tên cột được nhận diện linh hoạt (ho_ten, HoTen, ngaysinh, dd/mm/yyyy…). Lấy dòng dữ liệu đầu tiên; ngăn cách bằng dấu phẩy, chấm phẩy hoặc tab đều được.</p>
-      <textarea id="csv-in" class="inp" rows="3" aria-label="Nội dung CSV" style="font-family:var(--mono);font-size:12px"></textarea>
+      <textarea id="csv-in" class="inp" rows="3" aria-label="Nội dung CSV" style="font-size:var(--t1)"></textarea>
       <div class="actions"><input type="file" id="csv-file" accept=".csv,text/csv" aria-label="Chọn tệp CSV"><button class="btn sm" type="button" data-act="csvsample">Chèn mẫu</button><button class="btn sm pri" type="button" data-act="csvfill">Điền vào biểu mẫu</button></div>
       <p id="csv-msg" class="sub" role="status">${esc(ui.csvMsg)}</p></div></details>`}
   <form class="f" data-form="${edit ? 'edit' : 'create'}">
