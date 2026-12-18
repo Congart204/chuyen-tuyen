@@ -46,7 +46,7 @@ Chuyên khoa, thời gian phiên và số lần nhập sai mã vẫn nằm ở �
 
 ## Chế độ demo
 
-Mặc định bật. Giao diện giống bản thật, chỉ thêm việc bấm vào ô trống thì ô đó tự gõ dữ liệu mẫu. Tên đăng nhập xoay vòng: bv-angiang, bv-choray, bv-giadinh, bv-115, quanly, quantri. Nút nhỏ góc dưới bên trái (hoặc Ctrl+Shift+D) tắt tự điền.
+Mặc định bật. Giao diện giống bản thật, chỉ thêm việc bấm vào ô trống thì ô đó tự gõ dữ liệu mẫu. Trang đăng nhập có ô **Vai trò** để chọn tài khoản; mỗi máy nhớ vai đã chọn, nên nhiều người có thể cùng trình bày, mỗi máy một vai. Trang người bệnh có ô chọn hồ sơ đang chờ trả lời. Một trình duyệt chỉ giữ một vai; muốn hai vai trên một máy thì mở thêm cửa sổ ẩn danh. Nút nhỏ góc dưới bên trái (hoặc Ctrl+Shift+D) tắt tự điền.
 
 **Khi dùng thật phải tắt**, nếu không ai cũng vào được mọi vai:
 

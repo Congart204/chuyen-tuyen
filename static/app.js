@@ -55,7 +55,7 @@ async function refresh() {
   const [d, c] = await Promise.all([api('GET', '/api/state'), api('GET', '/api/config')]);
   if (c.status === 200) CFG = c;   // quản trị có thể vừa đổi ngưỡng hoặc danh bạ
   S = d.status === 200 ? d : null;
-  if (CFG && CFG.demo) { const p = await api('GET', '/api/demo/pending'); PENDING = p.refs || []; }
+  if (!S && CFG && CFG.demo) { const p = await api('GET', '/api/demo/pending'); PENDING = p.refs || []; }
   if (S && ui.sel && S.me.kind === 'facility' && !R(ui.sel)) { ui.sel = null; if (ui.mode === 'edit') ui.mode = null; }
 }
 /* Gửi một thao tác, tải lại trạng thái, vẽ lại và báo kết quả */
@@ -98,6 +98,7 @@ const demoSwitch = () => `<button class="switch fab${ui.demoView ? ' on' : ''}" 
 /* ---------- trang đăng nhập của nhân viên ---------- */
 function loginView() {
   if (onPatientPage()) return patientLogin();
+  const role = DEMO_ON() ? demoRole() : '';
   return `<div class="auth"><section class="auth-brand">${logo()}
     <h1>Điều phối chuyển tuyến giữa các bệnh viện</h1>
     <p class="lead">Gửi hồ sơ, xin đồng ý của người bệnh và theo dõi phản hồi của nơi nhận trên cùng một hệ thống.</p>
@@ -107,9 +108,9 @@ function loginView() {
     <p class="foot">Đồ án MIS của sinh viên. Dữ liệu giả lập, không phải hệ thống chính thức của các bệnh viện.</p></section>
   <section class="auth-main">
     <div class="auth-card"><h2>Đăng nhập</h2><p>Dành cho nhân viên bệnh viện và quản trị hệ thống.</p>
-      <form class="f" data-form="login">
-        <label class="fl" for="l-user">Tên đăng nhập<input id="l-user" autocomplete="username" required></label>
-        <label class="fl" for="l-pass">Mật khẩu<input id="l-pass" type="password" autocomplete="current-password" required></label>
+      <form class="f" data-form="login">${rolePicker(role)}
+        <label class="fl" for="l-user">Tên đăng nhập<input id="l-user" value="${esc(role)}" autocomplete="${DEMO_ON() ? 'off' : 'username'}" required></label>
+        <label class="fl" for="l-pass">Mật khẩu<input id="l-pass" type="password" value="${role ? DEMO_PW : ''}" autocomplete="${DEMO_ON() ? 'new-password' : 'current-password'}" required></label>
         <button class="btn pri lg block" type="submit">Đăng nhập</button>
       </form></div>
     <p class="auth-alt">Bạn là người bệnh hoặc người nhà? <a href="/nguoi-benh" data-link>Xác nhận đồng ý chuyển tuyến →</a></p>
@@ -122,7 +123,8 @@ function patientLogin() {
   return `<div class="pt"><div class="pt-top">${logo()}<a href="/" data-link>Nhân viên y tế</a></div>
     <div class="pt-card"><h2>Xác nhận đồng ý chuyển tuyến</h2>
       <p class="lead">Nhập mã hồ sơ và mã xác nhận 6 số mà bệnh viện đưa cho bạn hoặc gửi qua tin nhắn.</p>
-      <form class="f" data-form="plogin">
+      <form class="f" data-form="plogin">${DEMO_ON() ? `
+        <label class="fl" for="p-pick">Chọn hồ sơ đang chờ trả lời<select id="p-pick">${pendingOptions(ref)}</select></label>` : ''}
         <label class="fl" for="p-ref">Mã hồ sơ<input id="p-ref" value="${esc(ref)}" placeholder="Ví dụ ${refEx(2)}" autocomplete="off" autocapitalize="characters" required></label>
         <label class="fl" for="p-code">Mã xác nhận<input id="p-code" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
         <button class="btn pri lg block" type="submit">Xem yêu cầu</button>
@@ -569,6 +571,9 @@ const userAct = body => act(api('POST', '/api/admin/user', body), true).then(d =
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.type === 'radio') syncIf();
+  if (t.id === 'l-role') return pickRole(t.value);
+  if (t.id === 'p-pick') return pickPending(t.value);
+  if (t.id === 'l-user' && $('#l-role')) $('#l-role').value = DEMO_USERS[t.value.trim().toLowerCase()] ? t.value.trim().toLowerCase() : '';
   if (t.id === 'csv-file' && t.files[0]) { const fr = new FileReader(); fr.onload = () => { $('#csv-in').value = fr.result; csvFill(fr.result); }; fr.readAsText(t.files[0]); return; }
   if (t.dataset.act === 'spec' || t.dataset.act === 'recv') refreshSuggest();
   if (t.id === 'fs') { ui.fs = t.value; applyFilters(); }
@@ -586,7 +591,7 @@ document.addEventListener('submit', async e => {
         ? (DEMO_ON() && pw === DEMO_PW && DEMO_USERS[u] ? await api('POST', '/api/demo/login', { as: DEMO_USERS[u] }) : await api('POST', '/api/login', { username: u, password: pw }))
         : await api('POST', '/api/patient/login', { ref: val('p-ref'), code: val('p-code') });
       if (!d.ok) return toast(d.msg || 'Lỗi: không đăng nhập được');
-      if (k === 'login' && DEMO_FLOW.includes(u)) try { localStorage.setItem('ct-demo-next', String((DEMO_FLOW.indexOf(u) + 1) % DEMO_FLOW.length)); } catch (err) { /* bỏ qua */ }
+      if (k === 'login' && DEMO_USERS[u]) try { localStorage.setItem('ct-demo-role', u); } catch (err) { /* không lưu được thì lần sau chọn lại */ }
       Object.assign(ui, { tab: 'sent', sel: null, mode: null, pw: false, q: '', fs: '', qa: '' });
       await refresh(); render(); window.scrollTo(0, 0); toast(d.msg);
     } finally { busy = false; }
@@ -682,8 +687,27 @@ function csvFill(text) {
    Chỉ chạy khi máy chủ bật chế độ demo. Ô đã có chữ thì để nguyên; gõ phím bất kỳ là dừng tự gõ. */
 const DEMO_PW = 'demo-trinh-bay';   // mật khẩu giả: chỉ được nhận ở chế độ demo, đổi sang đăng nhập nhanh
 const DEMO_USERS = { 'bv-angiang': 'A', 'bv-choray': 'B', 'bv-giadinh': 'C', 'bv-115': 'D', 'quanly': 'manager', 'quantri': 'admin' };
-const DEMO_FLOW = ['bv-angiang', 'bv-choray', 'bv-giadinh', 'bv-115', 'quanly', 'quantri'];
-const demoNext = () => { try { return (+localStorage.getItem('ct-demo-next') || 0) % DEMO_FLOW.length; } catch (e) { return 0; } };
+/* Nhiều máy cùng trình bày, mỗi máy một vai: người dùng tự chọn vai, máy nhớ vai đó cho lần đăng nhập sau. */
+const demoRole = () => { try { const u = localStorage.getItem('ct-demo-role'); return DEMO_USERS[u] ? u : ''; } catch (e) { return ''; } };
+const roleName = u => { const f = DEMO_USERS[u]; return f === 'manager' ? 'Quản lý' : f === 'admin' ? 'Quản trị hệ thống' : `${f === 'A' ? 'Nơi gửi' : 'Nơi nhận'}: ${whoName(f)}`; };
+const rolePicker = role => !DEMO_ON() ? '' : `
+        <label class="fl" for="l-role">Vai trò<select id="l-role"><option value="">Chọn vai trò</option>${Object.keys(DEMO_USERS).map(u => `<option value="${u}" ${u === role ? 'selected' : ''}>${esc(roleName(u))}</option>`).join('')}<option value="patient">Người bệnh hoặc người nhà</option></select></label>`;
+const pendingOptions = cur => `<option value="">${PENDING.length ? 'Chọn hồ sơ' : 'Chưa có hồ sơ nào đang chờ'}</option>` + PENDING.map(x => `<option value="${esc(x.id)}" ${x.id === cur ? 'selected' : ''}>${esc(x.id)} · ${esc(x.ho_ten)}</option>`).join('');
+function pickRole(u) {
+  if (typing) typing.stop();
+  if (u === 'patient') return location.assign('/nguoi-benh');
+  $('#l-user').value = u; $('#l-pass').value = u ? DEMO_PW : '';
+}
+function pickPending(id) {
+  if (typing) typing.stop();
+  const p = PENDING.find(x => x.id === id); $('#p-ref').value = p ? p.id : ''; $('#p-code').value = p ? p.code : '';
+}
+/* Trang người bệnh chưa đăng nhập: cập nhật danh sách chờ để thấy hồ sơ máy khác vừa gửi, không đụng vào ô đang nhập */
+async function refreshPending() {
+  const d = await api('GET', '/api/demo/pending'), el = $('#p-pick'); if (!d.ok || !el || document.activeElement === el) return;
+  PENDING = d.refs || []; const cur = el.value; el.innerHTML = pendingOptions(cur);
+  if (cur && !el.value) pickPending('');
+}
 /* Người bệnh mẫu cho form tạo hồ sơ. Mỗi lần bấm "Tạo hồ sơ mới" lấy người kế tiếp; mỗi người cho thấy một tình huống khác:
    cơ sở nhận còn khả năng, cơ sở nhận đang hạn chế (hệ thống gợi ý nơi thay thế), cơ sở chưa cập nhật năng lực, hồ sơ thiếu thông tin. */
 const SAMPLES = [
@@ -752,10 +776,8 @@ function demoValue(el) {
   if (id.startsWith('ld-note-')) return pick(LAB_NOTES, 'ldn');
   if (id.startsWith('lb-') && id.slice(3) in lab && id !== 'lb-don_vi') return lab[id.slice(3)] || null;
   switch (id) {
-    case 'l-user': return DEMO_FLOW[demoNext()];   // lần lượt theo luồng: nơi gửi, các nơi nhận, quản lý, quản trị
-    case 'l-pass': return DEMO_PW;
-    case 'p-ref': { const p = pick(PENDING, 'p'); return p ? p.id : null; }   // xoay vòng các hồ sơ đang chờ người bệnh
-    case 'p-code': { const p = PENDING.find(x => x.id === val('p-ref').toUpperCase()) || PENDING[0]; return p ? p.code : null; }
+    case 'l-pass': return DEMO_USERS[val('l-user').toLowerCase()] ? DEMO_PW : null;   // tên đăng nhập lấy từ ô Vai trò
+    case 'p-code': { const p = PENDING.find(x => x.id === val('p-ref').toUpperCase()) ; return p ? p.code : null; }
     case 'lb-don_vi': return typeof lab.don_vi === 'number' ? CFG.DIRECTORY[lab.don_vi] : lab.don_vi;
     case 'lb-lay_mau': return new Date(now() + 6 * HOUR).toISOString().slice(0, 16);   // một giờ trước, giờ Việt Nam
     case 'why': return pick([REASONS[''][0], ...(REASONS[sp] || []), REASONS[''][1]], 'why');
@@ -841,6 +863,7 @@ document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && (e.ke
   render();
   /* Nhiều máy dùng chung dữ liệu: cứ 15 giây tải lại, trừ khi đang gõ hoặc đang mở biểu mẫu */
   setInterval(async () => {
+    if (!S && !busy && !document.hidden && DEMO_ON() && onPatientPage()) return refreshPending();
     if (!S || busy || document.hidden || ui.mode || ui.pw || ui.newPw || ui.tab === 'config') return;
     const a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'lk') return;

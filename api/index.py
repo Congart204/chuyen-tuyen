@@ -27,7 +27,7 @@ STORE_ID = STORE_ID[6:] if STORE_ID.startswith('store_') else STORE_ID
 NAME = 'chuyen-tuyen.db.z'
 API = os.environ.get('VERCEL_BLOB_API_URL', 'https://vercel.com/api/blob')
 READ = os.environ.get('BLOB_READ_URL', f'https://{STORE_ID}.private.blob.vercel-storage.com')     # đổi khi kiểm thử
-FRESH = 30
+FRESH = 15      # máy khác thấy thay đổi chậm nhất sau chừng này giây, cộng 15 giây tự tải lại của trình duyệt
 
 
 class Store:
