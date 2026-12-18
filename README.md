@@ -57,10 +57,10 @@ $env:DEMO="0"; python server.py
 ## Đưa lên Vercel (bản demo)
 
 1. Đưa mã lên GitHub, rồi ở Vercel chọn **Add New > Project** và import kho mã. Không đổi cài đặt nào.
-2. Trong dự án, mở **Storage**, thêm **Upstash for Redis** (gói Free), nối với dự án.
+2. Trong dự án, mở **Storage**, chọn **Create Storage > Blob**, đặt quyền **Private**, nối với dự án.
 3. Mở **Deployments**, chọn **Redeploy**. Lần mở đầu tiên tự tạo 18 hồ sơ mẫu.
 
-Vercel không giữ tệp `data.db`, nên `api/index.py` lưu cơ sở dữ liệu vào Upstash. Bản này luôn ở chế độ demo: **ai có link cũng vào được mọi vai**, nên không nhập thông tin thật. Dữ liệu hết hạn không tự xóa theo giờ như khi chạy trên máy, quản trị bấm **Chạy xóa hết hạn**.
+Vercel không giữ tệp `data.db`, nên `api/index.py` lưu cơ sở dữ liệu vào Vercel Blob. Gói Hobby có giới hạn mỗi tháng (tháng 12/2026: 2.000 lần ghi, 10.000 lần đọc); mỗi thao tác có ghi nhật ký tốn một lần ghi, vượt hạn thì web ngừng tới kỳ sau. Bản này luôn ở chế độ demo: **ai có link cũng vào được mọi vai**, nên không nhập thông tin thật. Dữ liệu hết hạn không tự xóa theo giờ như khi chạy trên máy, quản trị bấm **Chạy xóa hết hạn**.
 
 ## Nhiều máy trong cùng mạng
 

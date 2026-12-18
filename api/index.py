@@ -1,14 +1,19 @@
 """Chạy cổng chuyển tuyến trên Vercel.
 
 Vercel không giữ tệp giữa các lần chạy và có thể chạy nhiều máy cùng lúc, nên cơ sở dữ liệu SQLite được giữ trong bộ nhớ
-và lưu bản chụp vào Upstash Redis. Mỗi lần ghi có kiểm tra phiên bản: nếu máy khác vừa ghi trước thì nạp bản mới và làm lại,
-nhờ vậy không ghi đè mất dữ liệu. Phù hợp quy mô demo, không phải cách lưu cho hệ thống lớn.
+và lưu bản chụp vào một kho Vercel Blob riêng tư. Mỗi lần ghi có kiểm tra phiên bản (ETag): nếu máy khác vừa ghi trước
+thì nạp bản mới và làm lại, nhờ vậy không ghi đè mất dữ liệu. Phù hợp quy mô demo, không phải cách lưu cho hệ thống lớn.
+
+Gói miễn phí giới hạn số lần đọc, ghi mỗi tháng. Vì vậy chỉ ghi khi dữ liệu đổi, và khi chỉ xem thì dùng lại bản vừa nạp
+trong FRESH giây, trừ khi trình duyệt cho biết (cookie rev) đã có bản mới hơn.
 """
-import base64
 import json
 import os
+import re
 import sqlite3
 import sys
+import time
+import urllib.error
 import urllib.request
 import zlib
 
@@ -16,64 +21,81 @@ os.environ['DB_PATH'] = ':memory:'
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import server  # noqa: E402
 
-URL = os.environ.get('KV_REST_API_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
-TOKEN = os.environ.get('KV_REST_API_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
-KEY = os.environ.get('KV_KEY', 'chuyen-tuyen')
-# Chỉ ghi khi phiên bản đang lưu đúng là phiên bản mình đã đọc
-SWAP = ("local v = redis.call('HGET', KEYS[1], 'v') "
-        "if (v or '') ~= ARGV[1] then return 0 end "
-        "redis.call('HSET', KEYS[1], 'v', ARGV[2], 'd', ARGV[3]) return 1")
-
-
-def redis(*cmd):
-    req = urllib.request.Request(URL, data=json.dumps(cmd).encode(), method='POST',
-                                 headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=10) as res:
-        return json.loads(res.read())['result']
+RW_TOKEN = os.environ.get('BLOB_READ_WRITE_TOKEN', '')
+STORE_ID = os.environ.get('BLOB_STORE_ID') or (RW_TOKEN.split('_') + [''] * 4)[3]
+STORE_ID = STORE_ID[6:] if STORE_ID.startswith('store_') else STORE_ID
+NAME = 'chuyen-tuyen.db.z'
+API = os.environ.get('VERCEL_BLOB_API_URL', 'https://vercel.com/api/blob')
+READ = os.environ.get('BLOB_READ_URL', f'https://{STORE_ID}.private.blob.vercel-storage.com')     # đổi khi kiểm thử
+FRESH = 30
 
 
 class Store:
     def __init__(self):
-        self.ver, self.mark = None, 0
+        self.etag, self.rev, self.mark, self.at, self.token = None, 0, 0, 0, ''
 
-    def pull(self):
-        """Lấy bản mới nhất nếu máy khác vừa ghi. Lần đầu tiên thì tạo dữ liệu mẫu."""
-        if self.ver and redis('HGET', KEY, 'v') == self.ver:
+    def call(self, url, method='GET', body=None, **headers):
+        headers = {k.replace('_', '-'): v for k, v in headers.items()}
+        headers['Authorization'] = f'Bearer {self.token}'
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=body, method=method, headers=headers), timeout=10) as res:
+                return res.status, res.read(), res.headers.get('ETag')
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(), None
+
+    def pull(self, headers, fresh):
+        """Nạp bản mới nhất nếu cần. Chưa có kho thì tạo dữ liệu mẫu."""
+        self.token = headers.get('x-vercel-oidc-token') or os.environ.get('VERCEL_OIDC_TOKEN') or RW_TOKEN
+        m = re.search(r'(?:^|;\s*)rev=(\d{1,12})(?:;|$)', headers.get('Cookie') or '')
+        seen = int(m.group(1)) if m else 0
+        if self.etag and not fresh and self.rev >= seen and time.time() - self.at < FRESH:
             return
-        ver, data = redis('HMGET', KEY, 'v', 'd')
+        code, data, etag = self.call(f'{READ}/{NAME}?cache=0', **({'If_None_Match': self.etag} if self.etag else {}))
+        self.at = time.time()
+        if code == 304:
+            return
+        if code not in (200, 404):
+            raise RuntimeError(f'Đọc Vercel Blob lỗi {code}: {data[:300]!r}')
         if server.DB is not None:
             server.DB.close()
-        if ver:
+        if code == 200:
             server.DB = sqlite3.connect(':memory:', check_same_thread=False)
             server.DB.row_factory = sqlite3.Row
-            server.DB.deserialize(zlib.decompress(base64.b64decode(data)))
-            self.mark = server.DB.total_changes
+            server.DB.deserialize(zlib.decompress(data))
             server.migrate(False)
+            server.DB.commit()
             server.load_config()
+            self.mark = server.DB.total_changes
         else:
             server.init_db(write_accounts=False)
-            self.mark = -1
-        self.ver = ver or ''
+            self.mark = -1                   # dữ liệu mẫu mới tạo, phải ghi
+        self.etag, self.rev = etag or '', int(server.setting('rev', '0'))
 
     def push(self):
         """Ghi lại nếu có thay đổi. Trả về False khi máy khác đã ghi trước."""
         if server.DB.total_changes == self.mark:
             return True
-        old, new = self.ver, str(int(self.ver or 0) + 1)
-        self.ver = None                      # lỗi giữa chừng thì lần sau nạp lại từ đầu
-        blob = base64.b64encode(zlib.compress(server.DB.serialize())).decode()
-        if redis('EVAL', SWAP, '1', KEY, old, new, blob) != 1:
+        server.set_setting('rev', self.rev + 1)
+        server.DB.commit()
+        old, self.etag = self.etag, None     # lỗi giữa chừng thì lần sau nạp lại từ đầu
+        cond = {'x_if_match': old, 'x_allow_overwrite': '1'} if old else {}
+        code, data, _ = self.call(f'{API}/?pathname={NAME}', 'PUT', zlib.compress(server.DB.serialize()), x_api_version='13',
+                                  x_vercel_blob_store_id=STORE_ID, x_vercel_blob_access='private', x_add_random_suffix='0',
+                                  x_content_type='application/octet-stream', Content_Type='application/octet-stream', **cond)
+        if code == 412 or b'precondition_failed' in data or (not old and b'already exists' in data):
             return False
-        self.ver, self.mark = new, server.DB.total_changes
+        if code != 200:
+            raise RuntimeError(f'Ghi Vercel Blob lỗi {code}: {data[:300]!r}')
+        self.etag, self.rev, self.mark, self.at = json.loads(data)['etag'], self.rev + 1, server.DB.total_changes, time.time()
         return True
 
 
-if URL and TOKEN:
+if STORE_ID:
     server.STORE = Store()
 
 
 class handler(server.Handler):
     def route(self, method):
         if server.STORE is None:
-            return self.send_json(503, {'ok': False, 'msg': 'Chưa nối kho dữ liệu. Vào Vercel, mục Storage, thêm Upstash for Redis, rồi Redeploy.'})
+            return self.send_json(503, {'ok': False, 'msg': 'Chưa nối kho dữ liệu. Vào Vercel, mục Storage, tạo Blob (Private), nối với dự án rồi Redeploy.'})
         super().route(method)

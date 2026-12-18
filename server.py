@@ -1333,6 +1333,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         if cookie:
             self.send_header('Set-Cookie', cookie + ('; Secure' if CLOUD else ''))
+        if STORE is not None:            # để máy chủ khác biết trình duyệt này đã thấy bản nào
+            self.send_header('Set-Cookie', f'rev={STORE.rev}; Path=/; HttpOnly; SameSite=Strict' + ('; Secure' if CLOUD else ''))
         self.security_headers()
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
@@ -1407,7 +1409,7 @@ class Handler(BaseHTTPRequestHandler):
         """Như run() nhưng nạp dữ liệu trước và lưu sau. Nơi khác vừa ghi trước thì làm lại trên dữ liệu mới."""
         try:
             for _ in range(8):
-                STORE.pull()
+                STORE.pull(self.headers, method != 'GET')
                 result = self.run(method, path, body)
                 if STORE.push():
                     return result
