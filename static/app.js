@@ -5,7 +5,16 @@
 let CFG = null;   // cấu hình chung từ máy chủ: danh sách cơ sở, chuyên khoa, ngưỡng
 let S = null;     // trạng thái từ máy chủ, đã lọc theo quyền của người đang đăng nhập
 const ui = { tab: 'sent', sel: null, mode: null, onlyBlocked: false, csvMsg: '', csvOpen: false, scroll: false, pw: false };
-let busy = false;
+let busy = false, lastBtn = null;
+/* Đang gửi thao tác: chạy thanh trên cùng và vòng xoay ở nút vừa bấm. Tự cập nhật 15 giây thì không hiện. */
+function setBusy(v) {
+  busy = v;
+  document.documentElement.classList.toggle('busy', v);
+  document.querySelectorAll('.btn.wait').forEach(b => b.classList.remove('wait'));
+  if (v && lastBtn && lastBtn.isConnected) lastBtn.classList.add('wait');
+  lastBtn = null;
+}
+document.addEventListener('click', e => { if (!busy) lastBtn = e.target.closest('.btn'); }, true);
 let PENDING = [];  // chế độ demo: hồ sơ đang chờ người bệnh trả lời, để vào nhanh vai Người bệnh
 const HOUR = 3600e3;
 /* Máy chủ chạy chế độ demo (CFG.demo) thì có công tắc Demo trên giao diện.
@@ -60,14 +69,14 @@ async function refresh() {
 }
 /* Gửi một thao tác, tải lại trạng thái, vẽ lại và báo kết quả */
 async function act(promise, keep) {
-  busy = true;
+  setBusy(true);
   try {
     const d = await promise;
     await refresh();
     render(keep);
     if (d && d.msg) toast(d.msg);
     return d;
-  } finally { busy = false; }
+  } finally { setBusy(false); }
 }
 const refOp = (op, body) => api('POST', `/api/refs/${encodeURIComponent(ui.sel)}/${op}`, body);
 
@@ -197,16 +206,46 @@ function shell(nav, title, subtitle, tools, body) {
     <div class="tools">${tools}${bell}<span class="clock">Giờ hệ thống <b>${fmt(now())}</b></span></div></header>
     <div class="content">${pwForm}${guide()}${body}</div></div></div>`;
 }
+/* Cách dùng: luồng chung của một ca (bước của vai đang đăng nhập được tô đậm), rồi việc cụ thể của vai đó */
+const FLOW = [['Tạo hồ sơ', 'send'], ['Người bệnh đồng ý', 'patient'], ['Xem xét', 'recv'], ['Tiếp nhận', 'recv'], ['Người bệnh đến nơi', 'recv'], ['Hoàn tất', 'send']];
+const FLOW_WHO = { send: 'Nơi gửi', patient: 'Người bệnh', recv: 'Nơi nhận' };
+const GUIDES = {
+  send: ['Việc của nơi gửi', [
+    '<b>Tạo hồ sơ</b>: bấm “+ Tạo hồ sơ”, nhập tay hoặc từ tệp CSV. Có kết quả xét nghiệm thì bấm “Lưu nháp”, thêm kết quả, rồi bấm “Xin đồng ý của người bệnh”. Không có thì bấm “Tạo và xin đồng ý”.',
+    '<b>Chờ người bệnh</b>: đưa họ mã hồ sơ và mã xác nhận 6 số. Họ đồng ý thì hồ sơ tự gửi đi. Người không dùng điện thoại thì mở “Ghi nhận trả lời tại quầy”.',
+    '<b>Cấp cứu</b>: mở “Ca cấp cứu: gửi ngay”, ghi người quyết định và lý do. Người bệnh trả lời sau.',
+    '<b>Cần bổ sung</b>: thêm phần nơi nhận yêu cầu rồi gửi lại. Nội dung thay đổi thì người bệnh phải đồng ý lại.',
+    '<b>Bị từ chối</b>: chọn nơi khác rồi bấm “Chuyển hướng”. Người bệnh trả lời lại cho nơi mới.',
+    '<b>Gửi thất bại</b>: bấm “Gửi lại”, mã hồ sơ giữ nguyên.',
+    '<b>Kết thúc</b>: khi nơi nhận báo người bệnh đã đến, bấm “Hoàn tất chuyển tuyến”.']],
+  recv: ['Việc của nơi nhận', [
+    '<b>Mở hồ sơ</b>: vào “Hộp thư đến”, chọn hồ sơ, bấm “Bắt đầu xem xét”. Hồ sơ chỉ hiện sau khi người bệnh đồng ý, hoặc khi là ca cấp cứu. Phần họ không chia sẻ sẽ bị ẩn.',
+    '<b>Xem xét nghiệm</b>: đọc nhãn và lý do, chọn cách xử lý rồi bấm “Ghi quyết định”. Quyết định khác nhãn thì phải ghi lý do.',
+    '<b>Trả lời nơi gửi</b>: bấm “Tiếp nhận”, “Yêu cầu bổ sung” hoặc “Từ chối”. Hai nút sau bắt buộc ghi nội dung.',
+    '<b>Người bệnh tới nơi</b>: bấm “Người bệnh đã đến”.',
+    '<b>Năng lực tiếp nhận</b>: cập nhật chuyên khoa còn nhận được, để nơi gửi biết mà chọn.']],
+  manager: ['Việc của quản lý', [
+    '<b>Theo dõi</b>: xem số hồ sơ theo trạng thái, số ca quá hạn và số ca bị từ chối của toàn mạng lưới.',
+    '<b>Giới hạn</b>: quản lý không mở được nội dung hồ sơ của người bệnh.']],
+  admin: ['Việc của quản trị', [
+    '<b>Nhật ký truy cập</b>: xem ai đã làm gì, lúc nào, với hồ sơ nào, gồm cả lượt bị chặn.',
+    '<b>Cấu hình</b>: đổi thời hạn phản hồi, thời hạn xét nghiệm, danh mục đơn vị và danh sách bệnh viện.',
+    '<b>Tài khoản</b>: thêm, khóa hoặc cấp lại mật khẩu cho nhân viên.',
+    '<b>Giới hạn</b>: quản trị không mở được nội dung hồ sơ của người bệnh.']],
+};
 function guide() {
   const me = S.me;
-  if (me.kind !== 'facility') return '';
-  return `<details class="guide"><summary>Cách dùng</summary><ol>
-    <li><b>Tạo hồ sơ</b>: bấm “Tạo hồ sơ”, nhập tay hoặc nhập từ tệp CSV. Có kết quả xét nghiệm thì bấm “Lưu nháp” để thêm trước. Không có thì bấm “Tạo và xin đồng ý”.</li>
-    <li><b>Xin đồng ý</b>: đưa mã hồ sơ và mã 6 số cho người bệnh. Họ trả lời hai việc riêng: có chuyển không, và chia sẻ phần nào. Người không dùng điện thoại thì bấm “Ghi nhận trả lời tại quầy”.</li>
-    <li><b>Ca cấp cứu</b>: ghi người quyết định, lý do và người đã liên hệ rồi gửi ngay. Câu trả lời của người bệnh bổ sung sau.</li>
-    <li><b>Cơ sở nhận</b> chỉ thấy phần được chia sẻ. Họ xem xét, quyết định với từng kết quả xét nghiệm, rồi tiếp nhận, yêu cầu bổ sung hoặc từ chối. Khi người bệnh tới nơi thì bấm “Người bệnh đã đến”.</li>
-    <li><b>Gửi thất bại</b>: bấm “Gửi lại”, mã hồ sơ giữ nguyên. <b>Bị từ chối</b>: chọn “Chuyển hướng”, người bệnh trả lời lại cho nơi mới.</li>
-    <li>Trang tự cập nhật mỗi 15 giây, nên thao tác ở máy khác sẽ hiện ra ở đây.</li></ol></details>`;
+  let role = me.kind;
+  if (role === 'facility') {      // bệnh viện chỉ nhận, chưa gửi hồ sơ nào thì luôn xem phần của nơi nhận
+    const onlyRecv = (CFG.SUPPORT[me.fac] || []).length && !S.refs.some(r => r.sender === me.fac);
+    role = ui.tab === 'sent' && !onlyRecv ? 'send' : 'recv';
+  }
+  const [title, items] = GUIDES[role];
+  return `<details class="guide" id="dt-guide"><summary>Cách dùng</summary>
+    <h3>Một ca chuyển tuyến đi qua sáu bước</h3>
+    <ol class="flow">${FLOW.map(([t, w], i) => `<li${w === role ? ' class="mine"' : ''}><b>${i + 1}. ${t}</b><span>${FLOW_WHO[w]}</span></li>`).join('')}</ol>
+    <h3>${title}</h3><ol>${items.map(x => `<li>${x}</li>`).join('')}</ol>
+    <p>Trang tự cập nhật mỗi 15 giây, nên thao tác ở máy khác sẽ hiện ra ở đây.</p></details>`;
 }
 
 function rowItem(r) {
@@ -512,7 +551,7 @@ function refreshSuggest() {
 const formData = () => ({ ho_ten: val('f-ho_ten'), ngay_sinh: val('f-ngay_sinh'), gioi_tinh: val('f-gioi_tinh'), dinh_danh: val('f-dinh_danh'), chuyen_khoa: val('f-chuyen_khoa'), chan_doan: val('f-chan_doan'), ly_do: val('f-ly_do') });
 
 async function openRef(id) {
-  busy = true;
+  setBusy(true);
   try {
     const d = await api('GET', '/api/refs/' + encodeURIComponent(id));
     if (d.status !== 200) { ui.sel = null; ui.mode = null; toast(d.msg || 'Lỗi: không mở được hồ sơ'); await refresh(); render(); return; }
@@ -520,7 +559,7 @@ async function openRef(id) {
     ui.sel = d.id; ui.mode = null; ui.scroll = true;
     if (!R(d.id)) { ui.sel = null; toast('Chặn: không có quyền với hồ sơ này'); }
     render();
-  } finally { busy = false; }
+  } finally { setBusy(false); }
 }
 
 /* ---------- sự kiện ---------- */
@@ -584,7 +623,7 @@ document.addEventListener('submit', async e => {
   if (busy) return;
   const k = e.target.dataset.form;
   if (k === 'login' || k === 'plogin') {
-    busy = true;
+    setBusy(true);
     try {
       const u = val('l-user').toLowerCase(), pw = k === 'login' ? document.getElementById('l-pass').value : '';
       const d = k === 'login'
@@ -594,19 +633,19 @@ document.addEventListener('submit', async e => {
       if (k === 'login' && DEMO_USERS[u]) try { localStorage.setItem('ct-demo-role', u); } catch (err) { /* không lưu được thì lần sau chọn lại */ }
       Object.assign(ui, { tab: 'sent', sel: null, mode: null, pw: false, q: '', fs: '', qa: '' });
       await refresh(); render(); window.scrollTo(0, 0); toast(d.msg);
-    } finally { busy = false; }
+    } finally { setBusy(false); }
     return;
   }
   if (k === 'pw') return act(api('POST', '/api/password', { old: document.getElementById('pw-old').value, new: document.getElementById('pw-new').value })).then(d => { if (d && d.ok) { ui.pw = false; render(); } });
   if (k === 'lookup') { const id = val('lk').toUpperCase(); if (id) openRef(id); return; }
   if (k === 'create') {
     const rc = val('f-receiver'); if (!rc) return toast('Chặn: chưa chọn cơ sở nhận');
-    busy = true;
+    setBusy(true);
     try {
       const d = await api('POST', '/api/refs', { receiver: rc, data: formData(), consent: !!e.submitter && e.submitter.value === 'consent' });
       if (d.ok) Object.assign(ui, { sel: d.id, mode: null, tab: 'sent', csvOpen: false, scroll: true });
       await refresh(); render(!d.ok); toast(d.msg);
-    } finally { busy = false; }
+    } finally { setBusy(false); }
     return;
   }
   if (k === 'edit') return act(refOp('edit', { data: formData() }), true).then(d => { if (d && d.ok) { ui.mode = null; render(); } });
@@ -857,7 +896,7 @@ document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && (e.ke
 /* ---------- khởi động và tự cập nhật ---------- */
 (async function boot() {
   const c = await api('GET', '/api/config');
-  if (c.status !== 200) { $('#app').innerHTML = '<p class="loading">Không kết nối được máy chủ. Kiểm tra máy chủ đã chạy chưa rồi tải lại trang.</p>'; return; }
+  if (c.status !== 200) { $('#app').innerHTML = '<div class="splash" role="alert"><h1>Không kết nối được máy chủ</h1><p>Kiểm tra mạng rồi thử lại.</p><button class="btn lg" id="reload">Tải lại trang</button></div>'; $('#reload').onclick = () => location.reload(); return; }
   CFG = c;
   await refresh();
   render();

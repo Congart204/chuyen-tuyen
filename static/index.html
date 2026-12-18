@@ -8,7 +8,14 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div id="app"><p class="loading">Đang tải…</p></div>
+<div id="bar" class="bar-load" aria-hidden="true"></div>
+<div id="app"><div class="splash" role="status">
+  <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#0b6b5a" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+  <h1>Cổng điều phối chuyển tuyến</h1>
+  <span class="spin" aria-hidden="true"></span>
+  <p>Đang tải dữ liệu…</p>
+  <p class="slow">Lần mở đầu có thể lâu hơn vài giây.</p>
+</div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="/app.js"></script>
 </body>
