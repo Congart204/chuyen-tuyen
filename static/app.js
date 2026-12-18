@@ -687,43 +687,50 @@ const demoNext = () => { try { return (+localStorage.getItem('ct-demo-next') || 
 /* Người bệnh mẫu cho form tạo hồ sơ. Mỗi lần bấm "Tạo hồ sơ mới" lấy người kế tiếp; mỗi người cho thấy một tình huống khác:
    cơ sở nhận còn khả năng, cơ sở nhận đang hạn chế (hệ thống gợi ý nơi thay thế), cơ sở chưa cập nhật năng lực, hồ sơ thiếu thông tin. */
 const SAMPLES = [
-  { ho_ten: 'Hoàng Văn Bình', ngay_sinh: '1958-07-21', gioi_tinh: 'Nam', dinh_danh: '079058004512', chuyen_khoa: 'TM', receiver: 'C',
+  { ho_ten: 'Hoàng Văn Bình', ngay_sinh: '1958-07-21', gioi_tinh: 'Nam', dinh_danh: '089058004512', chuyen_khoa: 'TM', receiver: 'C',
     chan_doan: 'Suy tim cấp trên nền tăng huyết áp', ly_do: 'Khó thở tăng dần, cần theo dõi tại đơn vị hồi sức tim mạch' },
-  { ho_ten: 'Phan Thị Hạnh', ngay_sinh: '1962-03-09', gioi_tinh: 'Nữ', dinh_danh: '079162002287', chuyen_khoa: 'TM', receiver: 'B',
+  { ho_ten: 'Phan Thị Hạnh', ngay_sinh: '1962-03-09', gioi_tinh: 'Nữ', dinh_danh: '089162002287', chuyen_khoa: 'TM', receiver: 'B',
     chan_doan: 'Hội chứng vành cấp không ST chênh lên', ly_do: 'Cần chụp mạch vành trong 24 giờ' },
-  { ho_ten: 'Đỗ Thị Lan', ngay_sinh: '1949-11-03', gioi_tinh: 'Nữ', dinh_danh: '079149007781', chuyen_khoa: 'CT', receiver: 'B',
-    chan_doan: 'Gãy liên mấu chuyển xương đùi phải', ly_do: 'Cần phẫu thuật kết hợp xương, cơ sở chưa có bác sĩ chấn thương' },
-  { ho_ten: 'Ngô Minh Khang', ngay_sinh: '2020-02-14', gioi_tinh: 'Nam', dinh_danh: '079220001936', chuyen_khoa: 'NK', receiver: 'C',
-    chan_doan: 'Viêm phổi nặng, suy hô hấp độ 1', ly_do: 'Trẻ thở nhanh, SpO2 92%, cần thở oxy và theo dõi nhi khoa' },
-  { ho_ten: 'Trương Quốc Việt', ngay_sinh: '1995-12-02', gioi_tinh: 'Nam', dinh_danh: '079095006643', chuyen_khoa: 'CT', receiver: 'C',
-    chan_doan: 'Đa chấn thương do tai nạn giao thông', ly_do: 'Gãy khung chậu, cần hồi sức và phẫu thuật chấn thương' },
-  { ho_ten: 'Đoàn Văn Phúc', ngay_sinh: '1970-05-18', gioi_tinh: 'Nam', dinh_danh: '079070008810', chuyen_khoa: 'TM', receiver: 'D',
-    chan_doan: 'Block nhĩ thất độ III', ly_do: 'Cần đặt máy tạo nhịp tạm thời' },
+  { ho_ten: 'Đỗ Thị Lan', ngay_sinh: '1949-11-03', gioi_tinh: 'Nữ', dinh_danh: '089149007781', chuyen_khoa: 'CT', receiver: 'B',
+    chan_doan: 'Gãy liên mấu chuyển xương đùi phải', ly_do: 'Cần phẫu thuật kết hợp xương, có bệnh tim kèm theo nên nguy cơ gây mê cao' },
+  { ho_ten: 'Ngô Minh Khang', ngay_sinh: '2020-02-14', gioi_tinh: 'Nam', dinh_danh: '089220001936', chuyen_khoa: 'NK', receiver: 'C',
+    chan_doan: 'Viêm phổi tái diễn, nghi dị vật đường thở bỏ quên', ly_do: 'Đã ổn định, cần nội soi phế quản nhi' },
+  { ho_ten: 'Trương Quốc Việt', ngay_sinh: '1995-12-02', gioi_tinh: 'Nam', dinh_danh: '089095006643', chuyen_khoa: 'CT', receiver: 'C',
+    chan_doan: 'Gãy khung chậu do tai nạn giao thông, huyết động ổn định', ly_do: 'Cần phẫu thuật kết hợp xương chậu' },
+  { ho_ten: 'Đoàn Văn Phúc', ngay_sinh: '1970-05-18', gioi_tinh: 'Nam', dinh_danh: '089070008810', chuyen_khoa: 'TM', receiver: 'D',
+    chan_doan: 'Block nhĩ thất độ II, từng choáng váng', ly_do: 'Cần đánh giá đặt máy tạo nhịp vĩnh viễn' },
   { ho_ten: 'Lâm Bảo Ngọc', ngay_sinh: '2023-08-27', gioi_tinh: 'Nữ', dinh_danh: '', chuyen_khoa: 'NK', receiver: 'C',
-    chan_doan: 'Tiêu chảy cấp mất nước nặng', ly_do: 'Trẻ li bì, cần bù dịch đường tĩnh mạch và theo dõi điện giải' },
+    chan_doan: 'Tiêu chảy kéo dài, chậm tăng cân', ly_do: 'Cần tìm nguyên nhân tại khoa tiêu hóa nhi' },
   { ho_ten: 'Kiều Thị Thu', ngay_sinh: '', gioi_tinh: 'Nữ', dinh_danh: '', chuyen_khoa: 'CT', receiver: 'B',   // cố ý thiếu: xin đồng ý sẽ bị chặn
     chan_doan: 'Gãy xương cánh tay trái', ly_do: '' },
 ];
-/* Kết quả xét nghiệm mẫu theo chuyên khoa. Có mẫu đơn vị nằm ngoài danh mục, để thấy nhãn "Cần xem lại". */
+/* Kết quả xét nghiệm mẫu. Có mẫu đơn vị nằm ngoài danh mục, để thấy nhãn "Cần xem lại". */
 const L1 = { don_vi: 0, nguoi_lam: 'KTV. Huỳnh Văn Lộc', nguoi_ky: 'BS. Cao Thị Mai' }, L2 = { don_vi: 1, nguoi_lam: 'KTV. Ngô Thị Bích', nguoi_ky: 'BS. Đoàn Hải Yến' },
   LX = { don_vi: 'Phòng khám tư nhân An Khang', nguoi_lam: 'KTV. Lê Thị Hoa', nguoi_ky: '' };   // ngoài danh mục và thiếu người ký
+/* Mỗi người bệnh mẫu có bộ xét nghiệm khớp chẩn đoán; hồ sơ khác dùng bộ chung theo chuyên khoa. */
+const XN = (ten, ket_qua, dvdo, kc, phuong_phap, who) => ({ ten, ket_qua, dvdo, kc, phuong_phap, ...who });
+const XQ = (ten, ket_qua) => XN(ten, ket_qua, '', '', 'X-quang kỹ thuật số', L2), SA = (ten, ket_qua) => XN(ten, ket_qua, '', '', 'Siêu âm Doppler', L2);
+const DM = XN('Đông máu cơ bản', 'PT 12,8', 'giây', '11,0 – 13,5', 'Đo thời gian đông', LX), URE = XN('Urê máu', '6,1', 'mmol/L', '2,5 – 7,5', 'Động học enzym', L1);
+const BNP = XN('NT-proBNP', '4.820', 'pg/mL', '< 125', 'Miễn dịch phát quang', LX), NA = XN('Điện giải đồ', 'Natri 137', 'mmol/L', '135 – 145', 'Điện cực chọn lọc ion', LX);
+const KALI = XN('Kali máu', '4,2', 'mmol/L', '3,5 – 5,0', 'Điện cực chọn lọc ion', L1), CTM = (kq, kc) => XN('Công thức máu', kq, 'G/L', kc, 'Đếm tế bào tự động', L1);
 const LAB_SAMPLES = {
-  TM: [{ ten: 'Troponin T hs', ket_qua: '0,85', dvdo: 'ng/mL', kc: '< 0,014', phuong_phap: 'Miễn dịch điện hóa phát quang', ...L1 },
-       { ten: 'Siêu âm tim', ket_qua: 'EF 38%, giảm động vách', dvdo: '', kc: '', phuong_phap: 'Siêu âm Doppler', ...L2 },
-       { ten: 'NT-proBNP', ket_qua: '4.820', dvdo: 'pg/mL', kc: '< 125', phuong_phap: 'Miễn dịch phát quang', ...LX }],
-  CT: [{ ten: 'X-quang khung chậu thẳng', ket_qua: 'Gãy liên mấu chuyển xương đùi phải', dvdo: '', kc: '', phuong_phap: 'X-quang kỹ thuật số', ...L2 },
-       { ten: 'Urê máu', ket_qua: '6,1', dvdo: 'mmol/L', kc: '2,5 – 7,5', phuong_phap: 'Động học enzym', ...L1 },
-       { ten: 'Đông máu cơ bản', ket_qua: 'PT 12,8', dvdo: 'giây', kc: '11,0 – 13,5', phuong_phap: 'Đo thời gian đông', ...LX }],
-  NK: [{ ten: 'Công thức máu', ket_qua: 'Bạch cầu 18,4', dvdo: 'G/L', kc: '5,0 – 14,5', phuong_phap: 'Đếm tế bào tự động', ...L1 },
-       { ten: 'X-quang ngực thẳng', ket_qua: 'Thâm nhiễm phế nang hai đáy', dvdo: '', kc: '', phuong_phap: 'X-quang kỹ thuật số', ...L2 },
-       { ten: 'Điện giải đồ', ket_qua: 'Natri 128', dvdo: 'mmol/L', kc: '135 – 145', phuong_phap: 'Điện cực chọn lọc ion', ...LX }],
+  TM: [KALI, XN('Creatinin máu', '78', 'µmol/L', '44 – 106', 'Enzym so màu', L1), DM],
+  CT: [CTM('Bạch cầu 8,1', '4,0 – 10,0'), URE, DM],
+  NK: [XN('CRP', '24', 'mg/L', '< 5', 'Miễn dịch đo độ đục', L1), CTM('Bạch cầu 12,6', '5,0 – 14,5'), NA],
+  'Hoàng Văn Bình': [SA('Siêu âm tim', 'EF 38%, giảm động vách'), KALI, BNP],
+  'Phan Thị Hạnh': [XN('Troponin T', '0,085', 'ng/mL', '< 0,014', 'Miễn dịch điện hóa phát quang', L1), SA('Siêu âm tim', 'EF 52%, giảm động thành dưới'), DM],
+  'Đỗ Thị Lan': [XQ('X-quang khớp háng phải', 'Gãy liên mấu chuyển xương đùi phải'), URE, DM],
+  'Ngô Minh Khang': [XQ('X-quang ngực thẳng', 'Đám mờ thùy dưới phổi phải'), CTM('Bạch cầu 13,8', '5,0 – 14,5'), NA],
+  'Trương Quốc Việt': [XQ('X-quang khung chậu thẳng', 'Gãy ngành mu và cánh chậu trái'), XN('Công thức máu', 'Hemoglobin 118', 'g/L', '130 – 170', 'Đếm tế bào tự động', L1), DM],
+  'Đoàn Văn Phúc': [KALI, SA('Siêu âm tim', 'EF 58%, không hẹp hở van đáng kể'), DM],
+  'Lâm Bảo Ngọc': [XN('Điện giải đồ', 'Natri 133', 'mmol/L', '135 – 145', 'Điện cực chọn lọc ion', L1), CTM('Bạch cầu 9,4', '5,0 – 14,5'), XN('Albumin máu', '31', 'g/L', '35 – 50', 'So màu', LX)],
 };
 const FIELD_SAMPLES = { 'em-decider': ['BS. Nguyễn Hữu Phước, trưởng kíp trực'], 'em-contact': ['Đã gọi trực cấp cứu nơi nhận, số máy trực'], 'em-reason': ['Người bệnh hôn mê, chưa liên lạc được thân nhân'],
-  'rc-note': ['Phiếu đồng ý có chữ ký, số 112/PĐY'], 'rc-name': ['Trần Minh Đức'], 'rc-relation': ['Con trai'], 'pa-name': ['Lê Thị Hồng'], 'pa-relation': ['Vợ'],
+  'rc-note': ['Phiếu đồng ý có chữ ký, số 112/PĐY'], 'rc-name': ['Trần Minh Đức'], 'rc-relation': ['Em họ'], 'pa-name': ['Lê Thị Hồng'], 'pa-relation': ['Em họ'],
   'us-username': ['bs.thanh', 'dd.hoa'], 'us-name': ['BS. Bùi Công Thành', 'ĐD. Mai Thị Hoa'] };
 const LAB_NOTES = ['Gọi khoa xét nghiệm nơi gửi để đối chiếu', 'Cần chỉ số mới nhất trước can thiệp', 'Đã đối chiếu bản gốc qua điện thoại'];
-const REASONS = ['Hết giường hồi sức, đề nghị chuyển cơ sở khác', 'Bổ sung điện tâm đồ 12 chuyển đạo và siêu âm tim',
-  'Không có bác sĩ chuyên khoa trực trong 24 giờ tới', 'Bổ sung kết quả chụp cắt lớp trước khi tiếp nhận'];
+const REASONS = { '': ['Hết giường, đề nghị chuyển cơ sở khác', 'Không có bác sĩ chuyên khoa trực trong 24 giờ tới'],
+  TM: ['Bổ sung điện tâm đồ 12 chuyển đạo và siêu âm tim'], CT: ['Bổ sung phim chụp cắt lớp trước khi tiếp nhận'], NK: ['Bổ sung X-quang ngực và công thức máu'] };
 const AUDIT_FILTERS = ['Bệnh viện Nhân dân 115', 'Từ chối tiếp nhận', 'Người bệnh', 'Truy cập trái phép', '-0014', 'Trần Quốc Huy'];
 const CSV_SAMPLES = ['HoTen,NgaySinh,GioiTinh,ChuyenKhoa,LyDo\nĐặng Thị M,02/02/1958,2,Tim mạch,Khó thở khi gắng sức',
   'ho_ten;ngay_sinh;gioi_tinh;chuyen_khoa;ly_do\nNguyễn Hữu Tâm;1988-10-05;Nam;Chấn thương chỉnh hình;Gãy hở xương cẳng chân'];
@@ -737,7 +744,8 @@ const visibleRows = () => [...document.querySelectorAll('.list .row[data-search]
 function demoValue(el) {
   const id = el.id, fk = id.startsWith('f-') ? id.slice(2) : null;
   if (fk && fk in sample()) return sample()[fk] || null;
-  const ref = ui.sel && R(ui.sel), labs = LAB_SAMPLES[ref && ref.data.chuyen_khoa] || LAB_SAMPLES.TM;
+  const ref = ui.sel && R(ui.sel), sp = (ref && ref.data.chuyen_khoa) || (S && S.ref && S.ref.chuyen_khoa) || '', labs = LAB_SAMPLES[ref && ref.data.ho_ten] || LAB_SAMPLES[sp] || LAB_SAMPLES.TM;
+  if (sp === 'NK' && /^(pa|rc)-(name|relation)$/.test(id)) return id.endsWith('name') ? 'Nguyễn Thị Hồng' : 'Mẹ';   // trẻ em: cha mẹ trả lời
   if (id === 'lb-ten') ui.labPick = turn('lab');                 // ba ô xét nghiệm dùng chung một mẫu
   const lab = labs[(ui.labPick || 0) % labs.length];
   if (FIELD_SAMPLES[id]) return pick(FIELD_SAMPLES[id], id);
@@ -750,7 +758,7 @@ function demoValue(el) {
     case 'p-code': { const p = PENDING.find(x => x.id === val('p-ref').toUpperCase()) || PENDING[0]; return p ? p.code : null; }
     case 'lb-don_vi': return typeof lab.don_vi === 'number' ? CFG.DIRECTORY[lab.don_vi] : lab.don_vi;
     case 'lb-lay_mau': return new Date(now() + 6 * HOUR).toISOString().slice(0, 16);   // một giờ trước, giờ Việt Nam
-    case 'why': return pick(REASONS, 'why');
+    case 'why': return pick([REASONS[''][0], ...(REASONS[sp] || []), REASONS[''][1]], 'why');
     case 'lk': {   // mã không thuộc cơ sở này (bị chặn), hoặc mã không tồn tại
       const others = []; for (let i = 1; i <= 18; i++) { const x = refEx(i); if (!R(x)) others.push(x); }
       const own = (S && S.refs || []).map(r => r.id);   // cơ sở thấy hết mọi mã mẫu (như nơi gửi): mở hồ sơ của mình, rồi mã không tồn tại

@@ -993,7 +993,7 @@ LAB_META = {'Troponin T': ('Miễn dịch điện hóa phát quang', 'ng/mL', '<
 def seed_lab(base, r, ten, h, ket_qua, don_vi=None, ten_nb=None, **extra):
     """Thêm một kết quả mẫu đã trả cách mốc h giờ. extra dùng để cố ý bỏ trống một trường."""
     image = ten.startswith(('X-quang', 'Siêu âm'))
-    pp, dvdo, kc = LAB_META.get(ten, ('Siêu âm B-mode' if ten.startswith('Siêu âm') else 'X-quang kỹ thuật số', '', ''))
+    pp, dvdo, kc = LAB_META.get(ten, ('Siêu âm Doppler' if ten == 'Siêu âm tim' else 'Siêu âm B-mode' if ten.startswith('Siêu âm') else 'X-quang kỹ thuật số', '', ''))
     add_lab(r, r['sender'], dict({
         'ten': ten, 'ket_qua': ket_qua, 'dvdo': dvdo, 'kc': kc, 'phuong_phap': pp, 'don_vi': don_vi or DIRECTORY[1 if image else 0],
         'lay_mau': fmt_vn(base - int((h + (0.1 if image else 0.8)) * HOUR)), 'thoi_diem': fmt_vn(base - int(h * HOUR)),
@@ -1023,26 +1023,27 @@ def seed():
     try:
         at(30)
         a = create_ref('A', 'B', {'ho_ten': 'Nguyễn Văn M', 'ngay_sinh': '1964-03-04', 'gioi_tinh': 'Nam', 'chuyen_khoa': 'TM',
-                                  'chan_doan': 'Nghi nhồi máu cơ tim', 'ly_do': 'Đau ngực, cần can thiệp', 'dinh_danh': '079064000123'})
-        seed_lab(base, a, 'Troponin T', 31, '1,25')
+                                  'chan_doan': 'Đau thắt ngực ổn định, nghiệm pháp gắng sức dương tính', 'ly_do': 'Cần chụp mạch vành theo lịch', 'dinh_danh': '089064000123'})
+        seed_lab(base, a, 'Troponin T', 31, '0,008')
         request_consent(a, 'A')
         at(29); answer_consent(a, True)
         at(26); go(a, 'Đang xem xét', 'B')
         at(20)
         a = create_ref('A', 'C', {'ho_ten': 'Trần Thị H', 'ngay_sinh': '1971-09-12', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'CT',
-                                  'chan_doan': 'Gãy cổ xương đùi', 'ly_do': 'Cần phẫu thuật kết hợp xương', 'dinh_danh': '079171000456'})
+                                  'chan_doan': 'Gãy cổ xương đùi phải', 'ly_do': 'Cần phẫu thuật kết hợp xương', 'dinh_danh': '089171000456'})
+        seed_lab(base, a, 'X-quang khớp háng phải', 20.5, 'Gãy cổ xương đùi phải, di lệch')
         request_consent(a, 'A')
         at(19)
         a = create_ref('A', 'B', {'ho_ten': 'Lê Văn K', 'ngay_sinh': '1980-08-15', 'gioi_tinh': 'Nam', 'chuyen_khoa': 'TM',
-                                  'chan_doan': 'Đau thắt ngực không ổn định', 'ly_do': 'Cần chụp mạch vành', 'dinh_danh': '079080000789'})
+                                  'chan_doan': 'Bệnh mạch vành mạn, còn đau ngực khi gắng sức', 'ly_do': 'Cần chụp mạch vành theo lịch', 'dinh_danh': '089080000789'})
         request_consent(a, 'A')
         at(18); answer_consent(a, True)
         at(17); go(a, 'Đang xem xét', 'B')
-        at(16); go(a, 'Từ chối tiếp nhận', 'B', 'Quá tải giường hồi sức tim mạch')
+        at(16); go(a, 'Từ chối tiếp nhận', 'B', 'Hết giường khoa Tim mạch can thiệp trong tuần này')
         at(2)
-        a = create_ref('A', 'C', {'ho_ten': 'Phạm Thị N', 'ngay_sinh': '2019-05-20', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'NK',
+        a = create_ref('A', 'C', {'ho_ten': 'Phạm Thị N', 'ngay_sinh': '2023-05-20', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'NK',
                                   'chan_doan': 'Sốt cao co giật tái diễn', 'ly_do': 'Cần theo dõi thần kinh nhi', 'dinh_danh': ''})
-        seed_lab(base, a, 'Công thức máu', 2.5, 'Bạch cầu 15,2')
+        seed_lab(base, a, 'Công thức máu', 2.5, 'Bạch cầu 15,2', kc='5,0 – 14,5')
         if SEED_EXTRA:
             seed_extra(base, at)
         q('UPDATE notices SET seen=1 WHERE t<?', (base - 12 * HOUR,))      # tin cũ coi như đã đọc
@@ -1063,7 +1064,7 @@ def seed_extra(base, at):
     at(5)
     r = create_ref('A', 'D', {'ho_ten': 'Đinh Gia Bảo', 'ngay_sinh': '1986-11-30', 'gioi_tinh': 'Nam', 'chuyen_khoa': 'CT',
                               'chan_doan': 'Vỡ xương gót hai bên', 'ly_do': 'Ngã cao, cần phẫu thuật và theo dõi cột sống',
-                              'dinh_danh': '079086004417'})
+                              'dinh_danh': '089086004417'})
     lab(r, 'X-quang xương gót hai bên', 5.5, 'Vỡ xương gót, lún diện khớp')
     sent(r, 4.5)
 
@@ -1071,7 +1072,7 @@ def seed_extra(base, at):
     at(14)
     r = create_ref('A', 'C', {'ho_ten': 'Bùi Văn Thắng', 'ngay_sinh': '1957-02-11', 'gioi_tinh': 'Nam', 'chuyen_khoa': 'TM',
                               'chan_doan': 'Rung nhĩ đáp ứng thất nhanh', 'ly_do': 'Nhịp nhanh không kiểm soát được bằng thuốc',
-                              'dinh_danh': '079057002231'})
+                              'dinh_danh': '089057002231'})
     lab(r, 'Kali máu', 14.5, '3,1')
     sent(r, 13.5)
     at(11); go(r, 'Đang xem xét', 'C')
@@ -1081,7 +1082,7 @@ def seed_extra(base, at):
     at(9)
     r = create_ref('A', 'B', {'ho_ten': 'Mai Thị Hồng', 'ngay_sinh': '1968-06-25', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'CT',
                               'chan_doan': 'Gãy kín hai xương cẳng chân trái', 'ly_do': 'Cần phẫu thuật đóng đinh nội tủy',
-                              'dinh_danh': '079168005512'})
+                              'dinh_danh': '089168005512'})
     lab(r, 'X-quang cẳng chân trái', 9.5, 'Gãy 1/3 giữa hai xương, di lệch')
     sent(r, 8.5)
     at(7); go(r, 'Đang xem xét', 'B')
@@ -1091,9 +1092,10 @@ def seed_extra(base, at):
     # 0008: đã hoàn tất trọn vẹn từ 3 ngày trước.
     at(80)
     r = create_ref('A', 'C', {'ho_ten': 'Lý Minh Anh', 'ngay_sinh': '2017-10-08', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'NK',
-                              'chan_doan': 'Viêm ruột thừa cấp', 'ly_do': 'Cần phẫu thuật nhi', 'dinh_danh': '079317004410'})
-    lab(r, 'Siêu âm ổ bụng', 80.5, 'Ruột thừa đường kính 9 mm, thâm nhiễm xung quanh')
-    sent(r, 79.5)
+                              'chan_doan': 'Viêm phổi thùy, tràn dịch màng phổi phải', 'ly_do': 'Cần dẫn lưu màng phổi và theo dõi tại khoa nhi', 'dinh_danh': '089317004410'})
+    lab(r, 'Siêu âm màng phổi', 80.5, 'Tràn dịch màng phổi phải, bề dày 22 mm')
+    at(79.5); request_consent(r, 'A')             # trẻ em: cha mẹ trả lời thay
+    at(79); decide(r, clean_answer({'transfer': True, 'share': list(SCOPES), 'by': 'rep', 'name': 'Trần Thị Bích Vân', 'relation': 'Mẹ'}))
     at(78); go(r, 'Đang xem xét', 'C')
     at(77); go(r, 'Được tiếp nhận', 'C')
     at(71); go(r, 'Người bệnh đã đến', 'C')
@@ -1103,22 +1105,22 @@ def seed_extra(base, at):
     at(48)
     r = create_ref('A', 'D', {'ho_ten': 'Châu Văn Lộc', 'ngay_sinh': '1949-12-01', 'gioi_tinh': 'Nam', 'chuyen_khoa': 'TM',
                               'chan_doan': 'Suy tim mạn đợt cấp', 'ly_do': 'Cần điều chỉnh thuốc tại chuyên khoa tim mạch',
-                              'dinh_danh': '079049006678'})
+                              'dinh_danh': '089049006678'})
     at(47); request_consent(r, 'A')
     at(46); answer_consent(r, False)
 
     # 0010: Bệnh viện A hủy khi đang chờ người bệnh (người bệnh đã xuất viện).
     at(30)
     r = create_ref('A', 'B', {'ho_ten': 'Tôn Nữ Diệu', 'ngay_sinh': '1990-04-17', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'CT',
-                              'chan_doan': 'Trật khớp vai phải', 'ly_do': 'Nắn thất bại tại chỗ', 'dinh_danh': '079190003321'})
+                              'chan_doan': 'Trật khớp vai phải', 'ly_do': 'Nắn thất bại tại chỗ', 'dinh_danh': '089190003321'})
     at(29); request_consent(r, 'A')
     at(26); go(r, 'Đã hủy', 'A')
 
     # 0011: hồ sơ thứ hai đang chờ người bệnh, để trang người bệnh có nhiều mã khác nhau.
     at(3)
     r = create_ref('A', 'C', {'ho_ten': 'Võ Thị Sen', 'ngay_sinh': '1975-01-29', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'TM',
-                              'chan_doan': 'Tăng huyết áp cấp cứu', 'ly_do': 'Huyết áp 210/120 không giảm sau điều trị ban đầu',
-                              'dinh_danh': '079175001190'})
+                              'chan_doan': 'Tăng huyết áp kháng trị, giảm chức năng thận', 'ly_do': 'Huyết áp 170/100 dù đã dùng ba thuốc, cần tìm nguyên nhân',
+                              'dinh_danh': '089175001190'})
     lab(r, 'Creatinin máu', 3.5, '168')
     at(2.5); request_consent(r, 'A')
 
@@ -1126,7 +1128,7 @@ def seed_extra(base, at):
     at(6)
     r = create_ref('A', 'C', {'ho_ten': 'Quách Thị Mỹ', 'ngay_sinh': '1983-07-14', 'gioi_tinh': 'Nữ', 'chuyen_khoa': 'CT',
                               'chan_doan': 'Gãy đầu dưới xương quay phải', 'ly_do': 'Gãy phức tạp phạm khớp, cần phẫu thuật',
-                              'dinh_danh': '079183009021'})
+                              'dinh_danh': '089183009021'})
     lab(r, 'X-quang cổ tay phải', 6.5, 'Gãy phạm khớp, di lệch')
     lab(r, 'Điện giải đồ', 6.4, 'Natri 139', nguoi_ky='')                                   # thiếu người ký duyệt
     lab(r, 'Công thức máu', 120, 'Bạch cầu 7,4')                       # cũ hơn 72 giờ
@@ -1138,9 +1140,9 @@ def seed_extra(base, at):
     # 0013 → CT-014: Bệnh viện B từ chối, Bệnh viện A chuyển hướng sang Bệnh viện D, người bệnh đồng ý lại.
     at(40)
     r = create_ref('A', 'B', {'ho_ten': 'Hồ Văn Tài', 'ngay_sinh': '1961-09-03', 'gioi_tinh': 'Nam', 'chuyen_khoa': 'TM',
-                              'chan_doan': 'Nhồi máu cơ tim cũ, đau ngực tái phát', 'ly_do': 'Cần chụp và can thiệp mạch vành',
-                              'dinh_danh': '079061007745'})
-    lab(r, 'Troponin T', 40.5, '0,42')
+                              'chan_doan': 'Nhồi máu cơ tim cũ, đau ngực khi gắng sức', 'ly_do': 'Cần chụp mạch vành để xét can thiệp',
+                              'dinh_danh': '089061007745'})
+    lab(r, 'Troponin T', 40.5, '0,011')
     sent(r, 39.5)
     at(38); go(r, 'Đang xem xét', 'B')
     at(36); go(r, 'Từ chối tiếp nhận', 'B', 'Phòng can thiệp tim mạch đang bảo trì')
@@ -1154,7 +1156,7 @@ def seed_extra(base, at):
     r = create_ref('A', 'B', {'ho_ten': 'Trịnh Văn Sơn', 'ngay_sinh': '1972-03-18', 'gioi_tinh': 'Nam', 'chuyen_khoa': 'CT',
                               'chan_doan': 'Đa chấn thương, sốc mất máu', 'ly_do': 'Tai nạn giao thông, vượt khả năng hồi sức tại chỗ',
                               'dinh_danh': '089072003356'})
-    lab(r, 'Công thức máu', 1.6, 'Bạch cầu 17,8')
+    lab(r, 'Công thức máu', 1.6, 'Hemoglobin 72', dvdo='g/L', kc='130 – 170')
     at(1.4); send_emergency(r, 'A', {'kind': 'Cấp cứu', 'decider': 'BS. Nguyễn Hữu Phước, trưởng kíp trực',
                                      'reason': 'Người bệnh hôn mê, chưa liên lạc được thân nhân', 'contact': 'Đã gọi trực cấp cứu nơi nhận lúc chuyển'})
 
@@ -1174,7 +1176,7 @@ def seed_extra(base, at):
                               'chan_doan': 'Suy tim độ III', 'ly_do': 'Cần đánh giá đặt máy tái đồng bộ tim', 'dinh_danh': '089144001178'})
     lab(r, 'Kali máu', 4.6, '4,4')
     at(4); request_consent(r, 'A')
-    at(3.6); decide(r, clean_answer({'transfer': True, 'share': ['hc', 'ls'], 'by': 'rep', 'name': 'Lưu Quốc Đạt', 'relation': 'Con trai'}))
+    at(3.6); decide(r, clean_answer({'transfer': True, 'share': ['hc', 'ls'], 'by': 'rep', 'name': 'Đặng Quốc Đạt', 'relation': 'Con trai'}))
 
     # 0018: người bệnh đã đến nơi nhận, chờ A bấm hoàn tất.
     at(26)

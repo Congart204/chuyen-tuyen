@@ -124,7 +124,7 @@ check('người bệnh không gọi được chức năng cơ sở', P.call('POS
 check('người bệnh đồng ý', P.call('POST', '/api/patient/answer', {'transfer': True, 'share': ['hc', 'ls', 'xn']})[0] == 200)
 c2 = C.ref(I(2))
 check('C thấy CT-002 sau khi có đồng ý', c2 is not None and c2['state'] == 'Đã nhận hồ sơ')
-check('C chỉ thấy số định danh đã che', c2 and '•' in c2['data']['dinh_danh'] and A.ref(I(2))['data']['dinh_danh'] == '079171000456')
+check('C chỉ thấy số định danh đã che', c2 and '•' in c2['data']['dinh_danh'] and A.ref(I(2))['data']['dinh_danh'] == '089171000456')
 check('mã chỉ dùng một lần', Client().call('POST', '/api/patient/login', {'ref': I(2), 'code': code2})[0] == 401)
 
 print('Khóa mã khi đoán sai')
