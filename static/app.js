@@ -95,7 +95,7 @@ const ICONS = {
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/>',
 };
 const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
-const logo = () => `<div class="logo"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#0b6b5a" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+const logo = () => `<div class="logo"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5v14M3 12h16" stroke="#0b6b5a"/><path d="M15.5 7.2 20.6 12l-5.1 4.8" stroke="#e0a030"/></svg></span>
   <div><b>Cổng chuyển tuyến</b><span>Điều phối liên bệnh viện</span></div></div>`;
 const onPatientPage = () => location.pathname === '/nguoi-benh';
 

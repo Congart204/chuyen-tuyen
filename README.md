@@ -101,14 +101,14 @@ Mã đầy đủ có dạng `CT-AG-<năm>-0001`. Tất cả do An Giang gửi.
 python tests.py
 ```
 
-176 kiểm tra chạy trên cơ sở dữ liệu tạm, không đụng tới `data.db`.
+Bộ kiểm tra chạy trên cơ sở dữ liệu tạm, không đụng tới `data.db`.
 
 ## Cấu trúc
 
 | Tệp | Nội dung |
 |---|---|
 | `server.py` | Máy chủ: cơ sở dữ liệu, đăng nhập, **toàn bộ quy tắc và phân quyền** |
-| `static/app.js`, `static/style.css`, `static/index.html` | Giao diện, không tự quyết quyền |
+| `static/app.js`, `static/style.css`, `static/index.html`, `static/logo.svg` | Giao diện, không tự quyết quyền |
 | `api/index.py`, `vercel.json`, `public/` | Phần chạy trên Vercel |
 | `tests.py`, `tests_vercel.py` | Kiểm thử qua HTTP, và kiểm thử bản Vercel |
 
