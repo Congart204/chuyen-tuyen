@@ -25,7 +25,7 @@ button{cursor:pointer}
 
 /* ---------- đang tải, đang xử lý ---------- */
 .splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--side);color:var(--side-ink)}
-.splash h1{color:#fff} .splash .mark{width:64px;height:64px;border-radius:16px;background:#fff;display:grid;place-items:center} .splash .mark svg{width:46px;height:46px}
+.splash h1{color:#fff} .splash .mark{width:64px;height:64px;border-radius:50%;background:#149a80;display:grid;place-items:center} .splash .mark svg{width:46px;height:46px}
 .splash .btn{margin-top:8px}
 .splash .spin{width:30px;height:30px;margin-top:10px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#fff;animation:spin .9s linear infinite}
 .splash .slow{font-size:var(--t1);color:var(--side-muted);visibility:hidden;animation:show 0s 4s forwards}
@@ -79,7 +79,7 @@ form.f{display:grid;gap:12px}
 .shell{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
 .side{background:var(--side);color:var(--side-ink);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 12px}
 .logo{display:flex;gap:10px;align-items:center;padding:0 8px 18px}
-.logo .mark{flex:none;width:34px;height:34px;border-radius:9px;background:#fff;display:grid;place-items:center}
+.logo .mark{flex:none;width:36px;height:36px;border-radius:50%;background:#149a80;display:grid;place-items:center}
 .logo .mark svg{width:24px;height:24px}
 .logo b{display:block;color:#fff;font-size:var(--t2);line-height:1.2}
 .logo span{font-size:var(--t1);color:var(--side-muted)}
