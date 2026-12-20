@@ -112,6 +112,10 @@ Bộ kiểm tra chạy trên cơ sở dữ liệu tạm, không đụng tới `d
 | `api/index.py`, `vercel.json`, `public/` | Phần chạy trên Vercel |
 | `tests.py`, `tests_vercel.py` | Kiểm thử qua HTTP, và kiểm thử bản Vercel |
 
+## Bản cũ để đối chiếu
+
+Mở `/ban-cu` (người bệnh: `/ban-cu/nguoi-benh`). Đây là bản lượt 1 ngày 18/12/2026, giữ lại để thấy các lỗi đã sửa. `ban_cu/server.py` là mã gốc, không sửa; `cau_noi.py` và `kho.js` chỉ nối nó vào link chung. Dữ liệu nằm trong trình duyệt của từng người, không đụng tới bản mới. Chỉ có trên bản Vercel.
+
 ## Bảo mật (để trả lời hội đồng)
 
 - Quy tắc chạy ở máy chủ, sửa JavaScript không vượt được.

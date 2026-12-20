@@ -18,8 +18,15 @@ import urllib.request
 import zlib
 
 os.environ['DB_PATH'] = ':memory:'
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(1, os.path.join(ROOT, 'ban_cu'))
 import server  # noqa: E402
+try:
+    import cau_noi  # noqa: E402
+except Exception as e:      # thiếu hoặc hỏng thư mục ban_cu thì chỉ mất /ban-cu, web chính vẫn chạy
+    print('Không nạp được bản cũ:', e, file=sys.stderr)
+    cau_noi = None
 
 RW_TOKEN = os.environ.get('BLOB_READ_WRITE_TOKEN', '')
 STORE_ID = os.environ.get('BLOB_STORE_ID') or (RW_TOKEN.split('_') + [''] * 4)[3]
@@ -96,6 +103,8 @@ if STORE_ID:
 
 class handler(server.Handler):
     def route(self, method):
+        if cau_noi and cau_noi.la_ban_cu(self.path):     # bản lượt 1 để đối chiếu, tách hẳn khỏi dữ liệu bản mới
+            return cau_noi.route(self, method)
         if server.STORE is None:
             return self.send_json(503, {'ok': False, 'msg': 'Chưa nối kho dữ liệu. Vào Vercel, mục Storage, tạo Blob (Private), nối với dự án rồi Redeploy.'})
         super().route(method)

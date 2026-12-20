@@ -121,6 +121,23 @@ try:
     check('trên Vercel cookie có Secure', 'Secure' in (Client().call(b4, '/api/demo/login', {'as': 'A'})[2].get('Set-Cookie') or ''))
     p5, b5 = start(kv=False); procs.append(p5)
     check('chưa nối kho dữ liệu thì báo rõ', Client().call(b5, '/')[0] == 503)
+
+    # bản cũ ở /ban-cu: không dùng kho, dữ liệu do trình duyệt giữ
+    kho, n0 = {'d': None}, dict(ops)
+
+    def cu(method, path, body=None, sid='', base=b5):
+        r = Client().call(base, '/ban-cu/goi', {'method': method, 'path': path, 'body': json.dumps(body or {}), 'sid': sid, 'kho': kho['d']})
+        if r[1].get('kho'): kho['d'] = r[1]['kho']
+        return r[1]
+    check('bản cũ mở được khi chưa nối kho', all(a.op.open(b5 + '/ban-cu' + p).status == 200 for p in ('', '/nguoi-benh', '/app.js', '/kho.js', '/style.css')))
+    sa, sb = cu('POST', '/api/demo/login', {'as': 'A'})['sid'], cu('POST', '/api/demo/login', {'as': 'B'})['sid']
+    check('bản cũ có 14 hồ sơ, hai vai dùng song song', len(cu('GET', '/api/state', sid=sa)['body']['refs']) == 14 and cu('GET', '/api/state', sid=sb)['body']['me']['fac'] == 'B')
+    check('lỗi của bản cũ vẫn còn: để trống nội dung vẫn yêu cầu bổ sung được', cu('POST', '/api/refs/CT-001/more', {}, sb)['status'] == 200)
+    check('bản cũ chạy tiếp ở máy chủ khác', [r['state'] for r in cu('GET', '/api/state', sid=sa, base=b3)['body']['refs'] if r['id'] == 'CT-001'] == ['Cần bổ sung'])
+    check('chưa đăng nhập thì bản cũ chặn', cu('GET', '/api/state')['status'] == 401)
+    check('dữ liệu hỏng thì báo, không sập', Client().call(b5, '/ban-cu/goi', {'method': 'GET', 'path': '/api/state', 'kho': {'users': [[1]]}})[1].get('hong') is True)
+    check('không lộ mã nguồn bản cũ', all(Client().call(b5, '/ban-cu/' + p)[0] == 404 for p in ('server.py', '../server.py', 'cau_noi.py', '..%2fserver.py')))
+    check('bản cũ không đọc, ghi kho của bản mới', dict(ops) == n0)
 finally:
     for p in procs: p.kill()
 print('Kết quả:', 'ĐẠT' if not bad else f'{bad} hỏng')
